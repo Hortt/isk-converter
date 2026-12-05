@@ -2,15 +2,60 @@
   "currency": "USD",
   "source": "https://store.eveonline.com/en",
   "packs": [
-    { "plex": 100,   "price": 5,      "old_price": null, "url": "https://store.eveonline.com/en/product/100-plex/verm-7974" },
-    { "plex": 200,   "price": 10,     "old_price": null, "url": "https://store.eveonline.com/en/product/200-plex/verm-7975" },
-    { "plex": 500,   "price": 18.75,  "old_price": 25,   "url": "https://store.eveonline.com/en/product/500-plex-mabebu-exchange-skin/verm-9060" },
-    { "plex": 1000,  "price": 33.75,  "old_price": 45,   "url": "https://store.eveonline.com/en/product/1-000-plex-2-free-mabebu-skins/verm-9061" },
-    { "plex": 1500,  "price": 48.75,  "old_price": 65,   "url": "https://store.eveonline.com/en/product/1-500-plex-3-free-mabebu-skins/verm-9062" },
-    { "plex": 3000,  "price": 93.75,  "old_price": 125,  "url": "https://store.eveonline.com/en/product/3-000-plex-4-free-mabebu-skins/verm-9063" },
-    { "plex": 6000,  "price": 180,    "old_price": 240,  "url": "https://store.eveonline.com/en/product/6-000-plex-5-free-mabebu-skins/verm-9064" },
-    { "plex": 12000, "price": 315,    "old_price": 420,  "url": "https://store.eveonline.com/en/product/12-000-plex-6-free-mabebu-skins/verm-9065" },
-    { "plex": 20000, "price": 487.5,  "old_price": 650,  "url": "https://store.eveonline.com/en/product/20-000-plex-7-free-mabebu-skins/verm-9066" }
+    {
+      "plex": 100,
+      "price": 5.0,
+      "old_price": null,
+      "url": "https://store.eveonline.com/en/product/100-plex/verm-7974"
+    },
+    {
+      "plex": 200,
+      "price": 10.0,
+      "old_price": null,
+      "url": "https://store.eveonline.com/en/product/200-plex/verm-7975"
+    },
+    {
+      "plex": 500,
+      "price": 18.0,
+      "old_price": 25.0,
+      "url": "https://store.eveonline.com/en/product/500-plex-mabebu-exchange-skin/verm-9060"
+    },
+    {
+      "plex": 1000,
+      "price": 33.0,
+      "old_price": 45.0,
+      "url": "https://store.eveonline.com/en/product/1-000-plex-2-free-mabebu-skins/verm-9061"
+    },
+    {
+      "plex": 1500,
+      "price": 48.0,
+      "old_price": 65.0,
+      "url": "https://store.eveonline.com/en/product/1-500-plex-3-free-mabebu-skins/verm-9062"
+    },
+    {
+      "plex": 3000,
+      "price": 93.0,
+      "old_price": 125.0,
+      "url": "https://store.eveonline.com/en/product/3-000-plex-4-free-mabebu-skins/verm-9063"
+    },
+    {
+      "plex": 6000,
+      "price": 180.0,
+      "old_price": 240.0,
+      "url": "https://store.eveonline.com/en/product/6-000-plex-5-free-mabebu-skins/verm-9064"
+    },
+    {
+      "plex": 12000,
+      "price": 315.0,
+      "old_price": 420.0,
+      "url": "https://store.eveonline.com/en/product/12-000-plex-6-free-mabebu-skins/verm-9065"
+    },
+    {
+      "plex": 20000,
+      "price": 487.0,
+      "old_price": 650.0,
+      "url": "https://store.eveonline.comen/product/20-000-plex-7-free-mabebu-skins/verm-9066"
+    }
   ],
-  "updated": "2026-12-05T00:00:00Z"
+  "updated": "2026-12-05T13:38:49Z"
 }
