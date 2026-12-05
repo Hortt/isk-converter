@@ -4,6 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ISK → real money (PLEX)</title>
+<meta name="theme-color" content="#00796b">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="assets/favicon.ico" sizes="48x48">
+<link rel="icon" href="assets/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/materialize/1.0.0/css/materialize.min.css">
 <style>
   body { background: #eceff1; }
@@ -26,8 +31,12 @@
 </style>
 </head>
 <body>
-<nav class="teal darken-2">
-  <div class="nav-wrapper container"><span class="brand-logo" style="font-size:1.3rem">ISK → real money</span></div>
+<nav class="white z-depth-1" style="height:72px;line-height:72px">
+  <div class="nav-wrapper container" style="height:72px">
+    <a href="./" class="brand-logo left" style="height:72px" aria-label="ISK to money — PLEX converter">
+      <img src="assets/logo.svg" alt="ISK → Money, PLEX converter" style="height:56px;margin-top:8px;vertical-align:top">
+    </a>
+  </div>
 </nav>
 
 <main class="container">
@@ -40,14 +49,23 @@
         <label for="isk" class="active">ISK amount</label>
         <span class="helper-text">Shorthand: k = thousand, m / kk = million, b = billion (e.g. 1.5b, 300m, 2500kk)</span>
       </div>
+      <div class="input-field" style="margin-top:1.8rem">
+        <input id="label" type="text" maxlength="80" autocomplete="off" placeholder="e.g. Battle of 6VDT — total losses">
+        <label for="label" class="active">Label (optional, shown on shared links)</label>
+      </div>
     </div>
   </div>
 
   <div class="card">
     <div class="card-content" aria-live="polite">
+      <div id="labelOut" style="font-weight:500;margin-bottom:6px;display:none;word-break:break-word"></div>
       <div class="result-big teal-text text-darken-2" id="out">—</div>
       <div id="plexCount" style="margin-top:6px"></div>
       <div class="alt muted" id="alt" style="margin-top:10px"></div>
+      <div style="margin-top:16px">
+        <button type="button" id="copyLink" class="btn-small teal darken-2">Copy link</button>
+        <span class="muted" style="font-size:.8rem;margin-left:8px">Link keeps the amount and settings. Prices are live when it is opened.</span>
+      </div>
     </div>
   </div>
 
@@ -133,7 +151,7 @@
     {"plex":6000,"price":180,"old_price":240},{"plex":12000,"price":315,"old_price":420},
     {"plex":20000,"price":487.5,"old_price":650}]};
 
-  const S = { asks:null, bids:null, sell:null, buy:null, mode:'sell', rates:null, store:null, storeLive:false, plexAt:null, errs:[] };
+  const S = { wantPack:null, asks:null, bids:null, sell:null, buy:null, mode:'sell', rates:null, store:null, storeLive:false, plexAt:null, errs:[] };
   const KEY = 'eve-isk-converter-v2';
 
   function loadPrefs() {
@@ -143,8 +161,32 @@
       if (p.cur) $('cur').value = p.cur;
       if (p.mode) S.mode = p.mode;
     } catch (e) {}
+    // URL parameters override saved preferences:  ?isk=1.5b&cur=EUR&pack=500&mode=buy&label=Some+text
+    try {
+      const q = new URLSearchParams(location.search);
+      if (q.has('isk')) $('isk').value = q.get('isk').slice(0, 40);
+      if (q.has('label')) $('label').value = q.get('label').slice(0, 80);
+      if (['USD', 'EUR'].includes((q.get('cur') || '').toUpperCase())) $('cur').value = q.get('cur').toUpperCase();
+      if (['sell', 'buy'].includes(q.get('mode'))) S.mode = q.get('mode');
+      if (q.has('pack')) S.wantPack = q.get('pack');
+    } catch (e) {}
+  }
+  function syncUrl() {
+    try {
+      const q = new URLSearchParams();
+      const isk = $('isk').value.trim();
+      if (isk) q.set('isk', isk);
+      if ($('cur').value !== 'USD') q.set('cur', $('cur').value);
+      if ($('pack').value && $('pack').value !== 'auto') q.set('pack', $('pack').value);
+      if (S.mode !== 'sell') q.set('mode', S.mode);
+      const label = $('label').value.trim();
+      if (label) q.set('label', label);
+      const qs = q.toString();
+      history.replaceState(null, '', location.pathname + (qs ? '?' + qs : ''));
+    } catch (e) {}
   }
   function savePrefs() {
+    syncUrl();
     try { localStorage.setItem(KEY, JSON.stringify({ isk:$('isk').value, cur:$('cur').value, mode:S.mode, pack:$('pack').value })); } catch (e) {}
   }
 
@@ -255,7 +297,7 @@
       o.textContent = fmt(p.plex, 0) + ' PLEX — $' + fmt(p.price) + (p.old_price ? ' (was $' + fmt(p.old_price) + ')' : '');
       sel.appendChild(o);
     });
-    let want = prev;
+    let want = prev || S.wantPack;
     if (!want) { try { want = JSON.parse(localStorage.getItem(KEY) || '{}').pack; } catch (e) {} }
     sel.value = [...sel.options].some(o => o.value === String(want)) ? want : 'auto';
   }
@@ -271,6 +313,9 @@
 
   function render() {
     savePrefs();
+    const lab = $('label').value.trim();
+    $('labelOut').textContent = lab;
+    $('labelOut').style.display = lab ? 'block' : 'none';
     renderBook();
     setMode($('modeSell'), S.mode === 'sell');
     setMode($('modeBuy'), S.mode === 'buy');
@@ -319,6 +364,18 @@
     render();
   }
 
+  $('copyLink').onclick = function () {
+    const btn = this, url = location.href;
+    const done = () => { btn.textContent = 'Copied!'; setTimeout(() => { btn.textContent = 'Copy link'; }, 1500); };
+    const fallback = () => {
+      const ta = document.createElement('textarea');
+      ta.value = url; document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); done(); } catch (e) {}
+      document.body.removeChild(ta);
+    };
+    if (navigator.clipboard) navigator.clipboard.writeText(url).then(done, fallback); else fallback();
+  };
+
   $('copyName').onclick = function () {
     const btn = this;
     const done = () => { btn.textContent = 'Copied!'; setTimeout(() => { btn.textContent = 'Copy name'; }, 1500); };
@@ -326,7 +383,7 @@
   };
 
   loadPrefs();
-  ['isk', 'pack', 'cur'].forEach(id => $(id).addEventListener('input', render));
+  ['isk', 'pack', 'cur', 'label'].forEach(id => $(id).addEventListener('input', render));
   $('modeSell').onclick = () => { S.mode = 'sell'; render(); };
   $('modeBuy').onclick = () => { S.mode = 'buy'; render(); };
   S.store = FALLBACK; fillPacks(); render();
