@@ -25,7 +25,7 @@
 </nav>
 
 <main class="container">
-  <p class="muted">Jita PLEX price × EVE Store PLEX price. Updates automatically.</p>
+  <p class="muted">Global PLEX Market price × EVE Store PLEX price. Updates automatically.</p>
 
   <div class="card">
     <div class="card-content">
@@ -58,7 +58,7 @@
         </div>
       </div>
       <div style="margin-top:20px">
-        <label>PLEX price in Jita</label>
+        <label>PLEX price on the market</label>
         <div class="seg" role="group" aria-label="Price type">
           <button id="modeSell" type="button" class="btn teal darken-2">Sell (lowest ask)</button>
           <button id="modeBuy" type="button" class="btn-flat">Buy (highest bid)</button>
@@ -75,7 +75,7 @@
 
 <script>
 (function () {
-  const PLEX_ID = 44992, FORGE = 10000002, JITA = 60003760;
+  const PLEX_ID = 44992, PLEX_REGION = 19000001; // Global PLEX Market region
   const $ = id => document.getElementById(id);
   const SYM = { USD: '$', EUR: '€' };
 
@@ -118,11 +118,21 @@
     return r.json();
   }
 
+  async function getAllOrders(url) {
+    const r = await fetch(url, { cache:'no-store' });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    let orders = await r.json();
+    const pages = parseInt(r.headers.get('x-pages') || '1', 10);
+    if (pages > 1) {
+      const rest = await Promise.all(Array.from({ length: pages - 1 }, (_, i) => getJson(url + '&page=' + (i + 2))));
+      rest.forEach(a => { orders = orders.concat(a); });
+    }
+    return orders;
+  }
+
   async function loadPlex() {
-    const base = 'https://esi.evetech.net/latest/markets/' + FORGE + '/orders/?type_id=' + PLEX_ID + '&order_type=';
-    const [s, b] = await Promise.all([getJson(base + 'sell'), getJson(base + 'buy')]);
-    const j = a => { const x = a.filter(o => o.location_id === JITA); return x.length ? x : a; };
-    const ss = j(s), bb = j(b);
+    const base = 'https://esi.evetech.net/latest/markets/' + PLEX_REGION + '/orders/?type_id=' + PLEX_ID + '&order_type=';
+    const [ss, bb] = await Promise.all([getAllOrders(base + 'sell'), getAllOrders(base + 'buy')]);
     if (!ss.length || !bb.length) throw new Error('no orders found');
     S.sell = Math.min(...ss.map(o => o.price));
     S.buy = Math.max(...bb.map(o => o.price));
@@ -189,7 +199,7 @@
 
     const st = $('status');
     const lines = [];
-    if (S.sell) lines.push('Jita PLEX: sell ' + fmt(S.sell, 0) + ' ISK, buy ' + fmt(S.buy, 0) + ' ISK (' + S.plexAt.toLocaleTimeString('en-US') + ')');
+    if (S.sell) lines.push('Global PLEX Market: sell ' + fmt(S.sell, 0) + ' ISK, buy ' + fmt(S.buy, 0) + ' ISK (' + S.plexAt.toLocaleTimeString('en-US') + ')');
     if (S.store) {
       const when = new Date(S.store.updated).toLocaleDateString('en-US');
       lines.push(S.storeLive
