@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ISK → real money (PLEX)</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/materialize/1.0.0/css/materialize.min.css">
+<style>
+  body { background: #eceff1; }
+  .container { max-width: 680px; padding-top: 12px; padding-bottom: 40px; }
+  #isk { font-size: 1.6rem; height: 3.6rem; font-variant-numeric: tabular-nums; }
+  .result-big { font-size: 2.6rem; font-weight: 500; line-height: 1.15; word-break: break-word; font-variant-numeric: tabular-nums; }
+  .muted { color: #607d8b; }
+  .alt span { margin-right: 18px; display: inline-block; }
+  .status { font-size: .85rem; line-height: 1.7; }
+  select.browser-default { height: 3rem; }
+  .seg { display: flex; gap: 8px; margin-top: 8px; }
+  .seg .btn, .seg .btn-flat { flex: 1; padding: 0 8px; }
+  .seg .btn-flat { border: 1px solid #b0bec5; }
+</style>
+</head>
+<body>
+<nav class="teal darken-2">
+  <div class="nav-wrapper container"><span class="brand-logo" style="font-size:1.3rem">ISK → real money</span></div>
+</nav>
+
+<main class="container">
+  <p class="muted">Jita PLEX price × EVE Store PLEX price. Updates automatically.</p>
+
+  <div class="card">
+    <div class="card-content">
+      <div class="input-field" style="margin-top:1.5rem">
+        <input id="isk" type="text" autocomplete="off" value="1b">
+        <label for="isk" class="active">ISK amount</label>
+        <span class="helper-text">Shorthand: k = thousand, m / kk = million, b = billion (e.g. 1.5b, 300m, 2500kk)</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-content" aria-live="polite">
+      <div class="result-big teal-text text-darken-2" id="out">—</div>
+      <div id="plexCount" style="margin-top:6px"></div>
+      <div class="alt muted" id="alt" style="margin-top:10px"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-content">
+      <div class="row" style="margin-bottom:0">
+        <div class="col s12 m6">
+          <label for="pack">PLEX pack in the store</label>
+          <select id="pack" class="browser-default"></select>
+        </div>
+        <div class="col s12 m6">
+          <label for="cur">Show result in</label>
+          <select id="cur" class="browser-default"><option>USD</option><option>EUR</option></select>
+        </div>
+      </div>
+      <div style="margin-top:20px">
+        <label>PLEX price in Jita</label>
+        <div class="seg" role="group" aria-label="Price type">
+          <button id="modeSell" type="button" class="btn teal darken-2">Sell (lowest ask)</button>
+          <button id="modeBuy" type="button" class="btn-flat">Buy (highest bid)</button>
+        </div>
+        <span class="muted" style="font-size:.8rem">Sell is what sellers ask now. Buy is what you get if you sell PLEX instantly.</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-content status muted" id="status">Loading prices…</div>
+  </div>
+</main>
+
+<script>
+(function () {
+  const PLEX_ID = 44992, FORGE = 10000002, JITA = 60003760;
+  const $ = id => document.getElementById(id);
+  const SYM = { USD: '$', EUR: '€' };
+
+  // Fallback snapshot of the EVE Store — used if prices.json can't be loaded (e.g. page opened as a local file)
+  const FALLBACK = {"currency":"USD","updated":"2026-12-05T00:00:00Z","packs":[
+    {"plex":100,"price":5,"old_price":null},{"plex":200,"price":10,"old_price":null},
+    {"plex":500,"price":18.75,"old_price":25},{"plex":1000,"price":33.75,"old_price":45},
+    {"plex":1500,"price":48.75,"old_price":65},{"plex":3000,"price":93.75,"old_price":125},
+    {"plex":6000,"price":180,"old_price":240},{"plex":12000,"price":315,"old_price":420},
+    {"plex":20000,"price":487.5,"old_price":650}]};
+
+  const S = { sell:null, buy:null, mode:'sell', rates:null, store:null, storeLive:false, plexAt:null, errs:[] };
+  const KEY = 'eve-isk-converter-v2';
+
+  function loadPrefs() {
+    try {
+      const p = JSON.parse(localStorage.getItem(KEY) || '{}');
+      if (p.isk) $('isk').value = p.isk;
+      if (p.cur) $('cur').value = p.cur;
+      if (p.mode) S.mode = p.mode;
+    } catch (e) {}
+  }
+  function savePrefs() {
+    try { localStorage.setItem(KEY, JSON.stringify({ isk:$('isk').value, cur:$('cur').value, mode:S.mode, pack:$('pack').value })); } catch (e) {}
+  }
+
+  const fmt = (n, d = 2) => n.toLocaleString('en-US', { minimumFractionDigits:d, maximumFractionDigits:d });
+
+  function parseIsk(str) {
+    const s = str.trim().toLowerCase().replace(/[\s,]/g, '');
+    const m = s.match(/^(\d*\.?\d+)(kk|k|m|b)?$/);
+    if (!m) return NaN;
+    const mult = { '':1, k:1e3, m:1e6, kk:1e6, b:1e9 }[m[2] || ''];
+    return parseFloat(m[1]) * mult;
+  }
+
+  async function getJson(url) {
+    const r = await fetch(url, { cache:'no-store' });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return r.json();
+  }
+
+  async function loadPlex() {
+    const base = 'https://esi.evetech.net/latest/markets/' + FORGE + '/orders/?type_id=' + PLEX_ID + '&order_type=';
+    const [s, b] = await Promise.all([getJson(base + 'sell'), getJson(base + 'buy')]);
+    const j = a => { const x = a.filter(o => o.location_id === JITA); return x.length ? x : a; };
+    const ss = j(s), bb = j(b);
+    if (!ss.length || !bb.length) throw new Error('no orders found');
+    S.sell = Math.min(...ss.map(o => o.price));
+    S.buy = Math.max(...bb.map(o => o.price));
+    S.plexAt = new Date();
+  }
+
+  async function loadStore() {
+    try {
+      const d = await getJson('prices.json?t=' + Date.now());
+      if (!d.packs || !d.packs.length) throw new Error('empty');
+      S.store = d; S.storeLive = true;
+    } catch (e) {
+      S.store = FALLBACK; S.storeLive = false;
+      S.errs.push('prices.json is unavailable — using a store snapshot from 2026-12-05');
+    }
+    fillPacks();
+  }
+
+  async function loadRates() {
+    const d = await getJson('https://open.er-api.com/v6/latest/USD');
+    if (!d.rates || !d.rates.EUR) throw new Error('rate missing');
+    S.rates = d.rates;
+  }
+
+  function bestPack() {
+    return S.store.packs.reduce((a, b) => (b.price / b.plex < a.price / a.plex ? b : a));
+  }
+  function chosenPack() {
+    const v = $('pack').value;
+    return v === 'auto' ? bestPack() : S.store.packs.find(p => String(p.plex) === v) || bestPack();
+  }
+
+  function fillPacks() {
+    const sel = $('pack'), prev = sel.value;
+    sel.innerHTML = '';
+    const auto = document.createElement('option');
+    auto.value = 'auto';
+    auto.textContent = 'Best value (' + fmt(bestPack().plex, 0) + ' PLEX)';
+    sel.appendChild(auto);
+    S.store.packs.forEach(p => {
+      const o = document.createElement('option');
+      o.value = p.plex;
+      o.textContent = fmt(p.plex, 0) + ' PLEX — $' + fmt(p.price) + (p.old_price ? ' (was $' + fmt(p.old_price) + ')' : '');
+      sel.appendChild(o);
+    });
+    let want = prev;
+    if (!want) { try { want = JSON.parse(localStorage.getItem(KEY) || '{}').pack; } catch (e) {} }
+    sel.value = [...sel.options].some(o => o.value === String(want)) ? want : 'auto';
+  }
+
+  function convert(usd, to) {
+    if (to === 'USD') return usd;
+    return S.rates ? usd * S.rates[to] : NaN;
+  }
+
+  function setMode(btn, on) {
+    btn.className = on ? 'btn teal darken-2' : 'btn-flat';
+  }
+
+  function render() {
+    savePrefs();
+    setMode($('modeSell'), S.mode === 'sell');
+    setMode($('modeBuy'), S.mode === 'buy');
+
+    const st = $('status');
+    const lines = [];
+    if (S.sell) lines.push('Jita PLEX: sell ' + fmt(S.sell, 0) + ' ISK, buy ' + fmt(S.buy, 0) + ' ISK (' + S.plexAt.toLocaleTimeString('en-US') + ')');
+    if (S.store) {
+      const when = new Date(S.store.updated).toLocaleDateString('en-US');
+      lines.push(S.storeLive
+        ? 'EVE Store prices last changed on ' + when + ' (<a href="https://store.eveonline.com/en#plex" target="_blank" rel="noopener">store</a>)'
+        : 'Store snapshot from ' + when);
+    }
+    S.errs.forEach(e => lines.push('<span class="red-text">⚠ ' + e + '</span>'));
+    st.innerHTML = lines.join('<br>') || 'Loading prices…';
+
+    const isk = parseIsk($('isk').value);
+    const price = S[S.mode];
+    if (!S.store || !price) { $('out').textContent = '—'; $('plexCount').textContent = ''; $('alt').innerHTML = ''; return; }
+    if (!isFinite(isk)) { $('out').textContent = '—'; $('plexCount').textContent = 'Not a valid ISK amount'; $('alt').innerHTML = ''; return; }
+
+    const pack = chosenPack();
+    const plexAmount = isk / price;
+    const usd = plexAmount * pack.price / pack.plex;
+    const cur = $('cur').value;
+    const money = convert(usd, cur);
+
+    $('out').textContent = isFinite(money) ? SYM[cur] + fmt(money) : '—';
+    $('plexCount').textContent = fmt(isk, 0) + ' ISK = ' + fmt(plexAmount, 2) + ' PLEX';
+
+    const alt = [];
+    if (isFinite(money) && money > 0) alt.push('<span>' + SYM[cur] + '1 = <b>' + fmt(isk / money / 1e6, 1) + 'M ISK</b></span>');
+    const other = cur === 'USD' ? 'EUR' : 'USD', om = convert(usd, other);
+    if (isFinite(om)) alt.push('<span><b>' + SYM[other] + fmt(om) + '</b></span>');
+    alt.push('<span>1 PLEX = <b>$' + fmt(pack.price / pack.plex, 4) + '</b> in the store</span>');
+    $('alt').innerHTML = alt.join('');
+  }
+
+  async function refresh() {
+    S.errs = [];
+    await Promise.all([
+      loadPlex().catch(e => S.errs.push('PLEX (ESI): ' + e.message)),
+      loadStore(),
+      loadRates().catch(e => S.errs.push('EUR rate: ' + e.message))
+    ]);
+    render();
+  }
+
+  loadPrefs();
+  ['isk', 'pack', 'cur'].forEach(id => $(id).addEventListener('input', render));
+  $('modeSell').onclick = () => { S.mode = 'sell'; render(); };
+  $('modeBuy').onclick = () => { S.mode = 'buy'; render(); };
+  S.store = FALLBACK; fillPacks(); render();
+  refresh();
+  setInterval(refresh, 5 * 60 * 1000);
+})();
+</script>
+</body>
+</html>
