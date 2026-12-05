@@ -14,6 +14,12 @@
   .alt span { margin-right: 18px; display: inline-block; }
   .status { font-size: .85rem; line-height: 1.7; }
   select.browser-default { height: 3rem; }
+  table.book { margin: 0; }
+  table.book th { font-weight: 500; font-size: .8rem; color: #607d8b; padding: 6px 10px; }
+  table.book td { padding: 7px 10px; font-variant-numeric: tabular-nums; }
+  table.book tbody tr { border-bottom: 1px solid #eceff1; }
+  table.book tbody tr:last-child { border-bottom: 0; }
+  .book-title { margin: 0 0 6px; font-size: 1rem; font-weight: 500; }
   .seg { display: flex; gap: 8px; margin-top: 8px; }
   .seg .btn, .seg .btn-flat { flex: 1; padding: 0 8px; }
   .seg .btn-flat { border: 1px solid #b0bec5; }
@@ -69,6 +75,29 @@
   </div>
 
   <div class="card">
+    <div class="card-content">
+      <span class="card-title" style="font-size:1.25rem">PLEX order book</span>
+      <div class="muted" id="spread" style="font-size:.85rem;margin-bottom:12px">Global PLEX Market, top 5 price levels per side</div>
+      <div class="row" style="margin-bottom:0">
+        <div class="col s12 m6">
+          <h6 class="book-title red-text text-darken-2">Sell orders</h6>
+          <table class="book">
+            <thead><tr><th>Price (ISK)</th><th class="right-align">PLEX</th></tr></thead>
+            <tbody id="asks"><tr><td colspan="2" class="muted">Loading…</td></tr></tbody>
+          </table>
+        </div>
+        <div class="col s12 m6">
+          <h6 class="book-title green-text text-darken-2">Buy orders</h6>
+          <table class="book">
+            <thead><tr><th>Price (ISK)</th><th class="right-align">PLEX</th></tr></thead>
+            <tbody id="bids"><tr><td colspan="2" class="muted">Loading…</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
     <div class="card-content status muted" id="status">Loading prices…</div>
   </div>
 </main>
@@ -87,7 +116,7 @@
     {"plex":6000,"price":180,"old_price":240},{"plex":12000,"price":315,"old_price":420},
     {"plex":20000,"price":487.5,"old_price":650}]};
 
-  const S = { sell:null, buy:null, mode:'sell', rates:null, store:null, storeLive:false, plexAt:null, errs:[] };
+  const S = { asks:null, bids:null, sell:null, buy:null, mode:'sell', rates:null, store:null, storeLive:false, plexAt:null, errs:[] };
   const KEY = 'eve-isk-converter-v2';
 
   function loadPrefs() {
@@ -118,6 +147,35 @@
     return r.json();
   }
 
+  // Group orders by price and keep the 5 best levels
+  function levels(orders, ascending) {
+    const m = new Map();
+    orders.forEach(o => m.set(o.price, (m.get(o.price) || 0) + o.volume_remain));
+    return [...m.entries()]
+      .map(([price, vol]) => ({ price, vol }))
+      .sort((a, b) => ascending ? a.price - b.price : b.price - a.price)
+      .slice(0, 5);
+  }
+
+  function bookRows(rows, max, rgb) {
+    return rows.map(r => {
+      const w = Math.max(4, Math.round(r.vol / max * 100));
+      return '<tr style="background:linear-gradient(to left, rgba(' + rgb + ',.2) ' + w + '%, transparent ' + w + '%)">' +
+        '<td>' + fmt(r.price, 2) + '</td><td class="right-align">' + fmt(r.vol, 0) + '</td></tr>';
+    }).join('');
+  }
+
+  function renderBook() {
+    if (!S.asks || !S.bids) return;
+    const max = Math.max(1, ...S.asks.map(l => l.vol), ...S.bids.map(l => l.vol));
+    $('asks').innerHTML = bookRows(S.asks, max, '244,67,54');
+    $('bids').innerHTML = bookRows(S.bids, max, '76,175,80');
+    if (S.asks[0] && S.bids[0]) {
+      const sp = S.asks[0].price - S.bids[0].price;
+      $('spread').textContent = 'Global PLEX Market, top 5 price levels per side · spread ' + fmt(sp, 2) + ' ISK (' + fmt(sp / S.asks[0].price * 100, 2) + '%)';
+    }
+  }
+
   async function getAllOrders(url) {
     const r = await fetch(url, { cache:'no-store' });
     if (!r.ok) throw new Error('HTTP ' + r.status);
@@ -134,6 +192,8 @@
     const base = 'https://esi.evetech.net/latest/markets/' + PLEX_REGION + '/orders/?type_id=' + PLEX_ID + '&order_type=';
     const [ss, bb] = await Promise.all([getAllOrders(base + 'sell'), getAllOrders(base + 'buy')]);
     if (!ss.length || !bb.length) throw new Error('no orders found');
+    S.asks = levels(ss, true);
+    S.bids = levels(bb, false);
     S.sell = Math.min(...ss.map(o => o.price));
     S.buy = Math.max(...bb.map(o => o.price));
     S.plexAt = new Date();
@@ -194,6 +254,7 @@
 
   function render() {
     savePrefs();
+    renderBook();
     setMode($('modeSell'), S.mode === 'sell');
     setMode($('modeBuy'), S.mode === 'buy');
 
