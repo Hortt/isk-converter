@@ -31,7 +31,7 @@
 </nav>
 
 <main class="container">
-  <p class="muted">Global PLEX Market price × EVE Store PLEX price. Updates every 4 hours automatically.</p>
+  <p class="muted">Global PLEX Market price × EVE Store PLEX price. Market data refreshes every 5 minutes; EVE Store prices are checked every 4 hours.</p>
 
   <div class="card">
     <div class="card-content">
@@ -100,6 +100,23 @@
   <div class="card">
     <div class="card-content status muted" id="status">Loading prices…</div>
   </div>
+
+  <div class="card teal darken-2 white-text">
+    <div class="card-content">
+      <span class="card-title" style="font-size:1.25rem">Support the project</span>
+      <p>This tool is free and has no ads. If it saved you some time or ISK, you can say thanks with an ISK donation to my character in game:</p>
+      <p style="margin:14px 0">
+        <b style="font-size:1.4rem">Hortt</b>
+        <button type="button" id="copyName" class="btn-flat white-text" style="border:1px solid rgba(255,255,255,.6);margin-left:12px">Copy name</button>
+      </p>
+      <p style="margin:0">Every bit helps keep the price updates running. Thank you, and fly safe! o7</p>
+    </div>
+  </div>
+
+  <p class="muted center-align" style="font-size:.75rem">
+    Unofficial fan tool, not affiliated with or endorsed by CCP / Fenris Creations.
+    EVE Online and related marks are trademarks of their respective owners.
+  </p>
 </main>
 
 <script>
@@ -264,7 +281,7 @@
     if (S.store) {
       const when = new Date(S.store.updated).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' });
       lines.push(S.storeLive
-        ? 'EVE Store prices last changed on ' + when + ' (<a href="https://store.eveonline.com/en#plex" target="_blank" rel="noopener">store</a>)'
+        ? 'EVE Store prices last changed on ' + when + ' (<a href="https://store.eveonline.com/en#plex" target="_blank" rel="noopener">store</a>). Checked every 4 hours.'
         : 'Store snapshot from ' + when);
     }
     S.errs.forEach(e => lines.push('<span class="red-text">⚠ ' + e + '</span>'));
@@ -301,6 +318,12 @@
     ]);
     render();
   }
+
+  $('copyName').onclick = function () {
+    const btn = this;
+    const done = () => { btn.textContent = 'Copied!'; setTimeout(() => { btn.textContent = 'Copy name'; }, 1500); };
+    if (navigator.clipboard) navigator.clipboard.writeText('Hortt').then(done, () => {});
+  };
 
   loadPrefs();
   ['isk', 'pack', 'cur'].forEach(id => $(id).addEventListener('input', render));
