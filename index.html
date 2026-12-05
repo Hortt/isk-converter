@@ -262,7 +262,7 @@
     const lines = [];
     if (S.sell) lines.push('Global PLEX Market: sell ' + fmt(S.sell, 0) + ' ISK, buy ' + fmt(S.buy, 0) + ' ISK (' + S.plexAt.toLocaleTimeString('en-US') + ')');
     if (S.store) {
-      const when = new Date(S.store.updated).toLocaleDateString('en-US');
+      const when = new Date(S.store.updated).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' });
       lines.push(S.storeLive
         ? 'EVE Store prices last changed on ' + when + ' (<a href="https://store.eveonline.com/en#plex" target="_blank" rel="noopener">store</a>)'
         : 'Store snapshot from ' + when);
