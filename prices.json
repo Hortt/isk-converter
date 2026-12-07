@@ -16,46 +16,46 @@
     },
     {
       "plex": 500,
-      "price": 18.0,
-      "old_price": 25.0,
-      "url": "https://store.eveonline.com/en/product/500-plex-mabebu-exchange-skin/verm-9060"
+      "price": 25.0,
+      "old_price": null,
+      "url": "https://store.eveonline.com/en/product/500-plex/verm-7977"
     },
     {
       "plex": 1000,
-      "price": 33.0,
-      "old_price": 45.0,
-      "url": "https://store.eveonline.com/en/product/1-000-plex-2-free-mabebu-skins/verm-9061"
+      "price": 45.0,
+      "old_price": null,
+      "url": "https://store.eveonline.com/en/product/1000-plex/verm-7976"
     },
     {
       "plex": 1500,
-      "price": 48.0,
-      "old_price": 65.0,
-      "url": "https://store.eveonline.com/en/product/1-500-plex-3-free-mabebu-skins/verm-9062"
+      "price": 65.0,
+      "old_price": null,
+      "url": "https://store.eveonline.com/en/product/1-500-plex/verm-7978"
     },
     {
       "plex": 3000,
-      "price": 93.0,
-      "old_price": 125.0,
-      "url": "https://store.eveonline.com/en/product/3-000-plex-4-free-mabebu-skins/verm-9063"
+      "price": 125.0,
+      "old_price": null,
+      "url": "https://store.eveonline.com/en/product/3-000-plex/verm-7979"
     },
     {
       "plex": 6000,
-      "price": 180.0,
-      "old_price": 240.0,
-      "url": "https://store.eveonline.com/en/product/6-000-plex-5-free-mabebu-skins/verm-9064"
+      "price": 240.0,
+      "old_price": null,
+      "url": "https://store.eveonline.com/en/product/6-000-plex/verm-7980"
     },
     {
       "plex": 12000,
-      "price": 315.0,
-      "old_price": 420.0,
-      "url": "https://store.eveonline.com/en/product/12-000-plex-6-free-mabebu-skins/verm-9065"
+      "price": 420.0,
+      "old_price": null,
+      "url": "https://store.eveonline.com/en/product/12-000-plex/verm-7981"
     },
     {
       "plex": 20000,
-      "price": 487.0,
-      "old_price": 650.0,
-      "url": "https://store.eveonline.comen/product/20-000-plex-7-free-mabebu-skins/verm-9066"
+      "price": 650.0,
+      "old_price": null,
+      "url": "https://store.eveonline.com/en/product/20-000-plex/verm-7982"
     }
   ],
-  "updated": "2026-12-05T13:38:49Z"
+  "updated": "2026-12-07T01:52:13Z"
 }
